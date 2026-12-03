@@ -713,8 +713,15 @@ if __name__ == "__main__":
     application = create_app()
     application.run(debug=True)
 
-app = create_app()
+def create_app():
+    app = Flask(__name__)
 
-if __name__ == "__main__":
-    app.run(debug=True)
-default_uploads = "/tmp/avatars" if os.environ.get("VERCEL") else os.path.join(..., "uploads", "avatars")
+    default_upload_dir = (
+        "/tmp/uploads"
+        if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+        else os.path.join(app.root_path, "uploads")
+    )
+    app.config["UPLOAD_FOLDER"] = os.environ.get("UPLOAD_FOLDER", default_upload_dir)
+
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    return app
