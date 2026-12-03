@@ -9,10 +9,16 @@ import sqlite3
 from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get("CLINIC_DB", os.path.join(BASE_DIR, "clinic.db"))
+
+default_db_path = (
+    "/tmp/clinic.db"
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+    else os.path.join(BASE_DIR, "clinic.db")
+)
+
+DB_PATH = os.environ.get("CLINIC_DB", default_db_path)
 SCHEMA_FILE = os.path.join(BASE_DIR, "database", "schema.sql")
 SEED_FILE = os.path.join(BASE_DIR, "database", "seed.sql")
-
 
 def set_db_path(path):
     global DB_PATH
