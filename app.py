@@ -11,7 +11,7 @@ import os
 import sqlite3
 from datetime import datetime
 
-from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory,
+from flask import (Flask, abort, flash, g, jsonify, redirect, render_template, session, url_for, request, send_from_directory,
                    url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -77,6 +77,7 @@ def create_app(db_path=None, reset=False, upload_folder=None):
     register_routes(app)
     return app
 
+app = create_app()
 
 def register_template_helpers(app):
     @app.template_filter("age")
@@ -195,6 +196,17 @@ def back(default_endpoint):
 
 
 def register_routes(app):
+    @app.route("/")
+    def home():
+        # Redirect logged-in users to their dashboard, otherwise to login
+        if session.get("user_id"):
+            return redirect(url_for("dashboard"))
+        return redirect(url_for("login"))
+
+    @app.errorhandler(404)
+    def page_not_found(error):
+        # url_for("home") now resolves safely to "/"
+        return render_template("404.html", home_url=url_for("home")), 404
 
     # ============================================================ ADMIN
     @app.route("/dashboard")
@@ -713,17 +725,3 @@ if __name__ == "__main__":
     application = create_app()
     application.run(debug=True)
 
-def create_app():
-    app = Flask(__name__)
-
-    default_upload_dir = (
-        "/tmp/uploads"
-        if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
-        else os.path.join(app.root_path, "uploads")
-    )
-    app.config["UPLOAD_FOLDER"] = os.environ.get("UPLOAD_FOLDER", default_upload_dir)
-
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-    return app
-
-app = create_app()
