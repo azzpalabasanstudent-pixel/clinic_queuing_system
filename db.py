@@ -10,6 +10,13 @@ from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+UPLOAD_FOLDER = (
+    "/tmp/uploads"
+    if IS_VERCEL
+    else os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+)
+
 default_db_path = (
     "/tmp/clinic.db"
     if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
