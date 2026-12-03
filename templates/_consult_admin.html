@@ -1,0 +1,31 @@
+{# Admin "In Consultation" panel. Needs: serving, back_to, next_ticket (optional) #}
+{% from "_ui.html" import icon %}
+{% if serving %}
+<div class="card consult-box">
+  <div class="label"><span class="dot live"></span> In Consultation</div>
+  <div class="big">{{ serving.ticket_no }}</div>
+  <div class="who"><a href="{{ url_for('patient_detail', patient_id=serving.patient_id, back=back_to) }}">{{ serving.full_name }}</a></div>
+  <div class="meta">{{ serving.concern }}</div>
+  <div class="actions" style="margin-top:16px">
+    <form method="post" action="{{ url_for('admin_mark_done', visit_id=serving.visit_id) }}">
+      <input type="hidden" name="next" value="{{ back_to }}">
+      <input type="hidden" name="and_next" value="1">
+      <button class="btn btn-white">{{ icon('check', 17) }} Done &amp; Call Next</button>
+    </form>
+    <form method="post" action="{{ url_for('admin_mark_done', visit_id=serving.visit_id) }}">
+      <input type="hidden" name="next" value="{{ back_to }}">
+      <button class="btn">{{ icon('check-circle', 17) }} Mark as Done</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="card consult-box idle">
+  <div class="label"><span class="dot"></span> In Consultation</div>
+  <p class="muted" style="margin:8px 0 14px">No patient with the doctor.
+    {% if next_ticket %}Next: <span class="ticket {{ 'p' if next_ticket.ticket_no.startswith('P') }}">{{ next_ticket.ticket_no }}</span>{% endif %}</p>
+  <form method="post" action="{{ url_for('call_next') }}">
+    <input type="hidden" name="next" value="{{ back_to }}">
+    <button class="btn btn-primary btn-lg btn-block" {{ 'disabled' if not next_ticket }}>{{ icon('megaphone') }} Call Next</button>
+  </form>
+</div>
+{% endif %}

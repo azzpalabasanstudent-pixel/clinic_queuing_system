@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block help %}Today at a glance.{% endblock %}
+{% block content %}
+<section class="stats">
+  <div class="stat"><div class="stat-icon">{{ icon('users', 22) }}</div><div><div class="stat-label">Waiting</div><div class="stat-value">{{ stats.waiting }}</div></div></div>
+  <div class="stat"><div class="stat-icon green">{{ icon('check-circle', 22) }}</div><div><div class="stat-label">Done today</div><div class="stat-value">{{ stats.served }}</div></div></div>
+  <div class="stat"><div class="stat-icon gray">{{ icon('x-circle', 22) }}</div><div><div class="stat-label">Cancelled today</div><div class="stat-value">{{ stats.cancelled }}</div></div></div>
+</section>
+
+<section class="grid-2">
+  <div>
+    {% set back_to = url_for('dashboard') %}
+    {% set next_ticket = upcoming[0] if upcoming else None %}
+    {% include "_consult_admin.html" %}
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Next in line</h2><span class="sub">{{ priority_count }} priority · {{ regular_count }} regular</span>
+      <span class="spacer"></span>
+      <a class="btn btn-sm btn-soft" href="{{ url_for('queue_page') }}">Open queue {{ icon('arrow-right', 15) }}</a>
+    </div>
+    {% if upcoming %}
+      <ul class="next-list">
+        {% for t in upcoming %}
+          <li>
+            <span class="pos">{{ loop.index }}</span>
+            <span class="ticket {{ 'p' if t.ticket_no.startswith('P') }}">{{ t.ticket_no }}</span>
+            <div class="grow">
+              <div><strong>{{ t.patient_name }}</strong> {% if t.priority_level != 'Regular' %}<span class="tag">{{ t.priority_level }}</span>{% endif %}</div>
+              <div class="concern">{{ t.concern }}</div>
+            </div>
+            {% if not serving %}
+            <form method="post" action="{{ url_for('call_patient', visit_id=t.visit_id) }}">
+              <input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+              <button class="btn btn-sm btn-soft">{{ icon('megaphone', 14) }} Call</button>
+            </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">{{ icon('ticket', 30) }}<strong>The queue is empty</strong><a href="{{ url_for('queue_page') }}">Issue a ticket</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

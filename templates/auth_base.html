@@ -1,0 +1,46 @@
+{% from "_ui.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ clinic.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-body">
+  <section class="auth-art">
+    <div class="brand" style="padding:0">
+      <div class="brand-mark light">+</div>
+      <div>
+        <div class="brand-name">{{ clinic.name }}</div>
+        <div class="brand-sub" style="color:#cfe7e4">{{ clinic.specialization }} Clinic</div>
+      </div>
+    </div>
+    <div>
+      <h1>Skip the long wait at the clinic.</h1>
+      <p>Get your queue ticket online, see how many patients are ahead of you, and come in when it's almost your turn.</p>
+      <ul class="auth-points">
+        <li>{{ icon('ticket', 20) }} Get a ticket for yourself or a family member</li>
+        <li>{{ icon('star', 20) }} Senior, PWD and pregnant patients get priority</li>
+        <li>{{ icon('clock', 20) }} See your estimated waiting time</li>
+        <li>{{ icon('history', 20) }} Keep your visit history and doctor's notes</li>
+      </ul>
+    </div>
+    <div class="small" style="color:#9fc9c4">{{ clinic.hours }} · <a href="{{ url_for('display') }}" target="_blank" rel="noopener" style="color:#fff">In Consultation screen ↗</a></div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card {% block wrap_class %}{% endblock %}">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ icon({'success': 'check-circle', 'error': 'x-circle'}.get(category, 'info'), 20) }}<div>{{ message }}</div></div>
+        {% endfor %}
+      {% endwith %}
+      <div class="card">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </section>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar, verify_attrs %}
+{% block title %}Patients{% endblock %}
+{% block heading %}Patients{% endblock %}
+{% block help %}{% if user.role == 'admin' %}Register walk-in patients, search, and edit records. {% endif %}Click a patient's name to see their full history.{% endblock %}
+{% block content %}
+<section class="{{ 'grid-side' if user.role == 'admin' else '' }}">
+  {% if user.role == 'admin' %}
+  <div class="card">
+    <div class="card-head">
+      <div class="card-icon">{{ icon('edit' if form.patient_id else 'user-plus') }}</div>
+      <h2>{{ 'Edit patient #' ~ form.patient_id if form.patient_id else 'Register walk-in patient' }}</h2>
+    </div>
+
+    {% if errors %}
+      <div class="alert alert-error">{{ icon('x-circle', 20) }}<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('save_patient') }}" class="form" novalidate
+          {{ verify_attrs('Enter your password to save the changes to this patient.') if form.patient_id }}>
+      <input type="hidden" name="patient_id" value="{{ form.patient_id or '' }}">
+      <label class="field"><span>Full name <span class="req">*</span></span>
+        <input name="full_name" value="{{ form.full_name or '' }}" placeholder="e.g. Juan Dela Cruz" maxlength="100">
+      </label>
+      <div class="row">
+        <label class="field"><span>Birth date <span class="req">*</span></span>
+          <input type="date" name="birth_date" value="{{ form.birth_date or '' }}">
+        </label>
+        <label class="field"><span>Sex <span class="req">*</span></span>
+          <select name="sex">
+            <option value="">— select —</option>
+            {% for s in sex_options %}<option {{ 'selected' if form.sex == s }}>{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="field"><span>Contact no. <span class="req">*</span></span>
+          <input name="contact_no" value="{{ form.contact_no or '' }}" placeholder="09XXXXXXXXX" maxlength="13">
+        </label>
+        <label class="field"><span>Type of Patient <span class="req">*</span></span>
+          <select name="patient_type">
+            {% for t in patient_types %}<option {{ 'selected' if (form.patient_type or 'Regular') == t }}>{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>Address <span class="req">*</span></span>
+        <input name="address" value="{{ form.address or '' }}" placeholder="Barangay, City" maxlength="200">
+      </label>
+      <div class="notice">{{ icon('star', 17) }}<div>PWD, Pregnant and Senior ({{ senior_age }}+) go to the <strong>priority lane</strong>. Check a valid ID.</div></div>
+      <div class="actions">
+        <button class="btn btn-primary">{{ icon('check', 16) }} {{ 'Update patient' if form.patient_id else 'Save patient' }}</button>
+        <a class="btn" href="{{ url_for('patients') }}">{{ 'Cancel' if form.patient_id else 'Clear' }}</a>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-icon">{{ icon('users') }}</div>
+      <h2>Patient list</h2><span class="sub">{{ patients|length }} found</span>
+      <span class="spacer"></span>
+      <form method="get" class="searchbar">
+        <div class="input-icon">{{ icon('search', 17) }}<input name="q" value="{{ search }}" placeholder="Search name or contact…"></div>
+        <button class="btn">Search</button>
+        {% if search %}<a class="btn btn-ghost" href="{{ url_for('patients') }}">Clear</a>{% endif %}
+      </form>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Patient</th><th>Age · Sex</th><th>Contact</th><th>Type</th>{% if user.role == 'admin' %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for p in patients %}
+        <tr>
+          <td><a class="person" href="{{ url_for('patient_detail', patient_id=p.patient_id) }}" title="View history">
+            {{ avatar(p, 'sm') }}<span><span class="person-name">{{ p.full_name }}</span><div class="person-sub">#{{ p.patient_id }} · {{ '@' ~ p.account_username if p.account_username else 'Walk-in' }}</div></span></a></td>
+          <td class="nowrap">{{ p.birth_date|age }} · {{ p.sex[:1] }}</td>
+          <td class="nowrap">{{ p.contact_no }}</td>
+          <td>{% if p.patient_type != 'Regular' %}<span class="tag">{{ p.patient_type }}</span>{% else %}<span class="tag gray">Regular</span>{% endif %}</td>
+          {% if user.role == 'admin' %}
+          <td>
+            <div class="row-actions">
+              <a class="btn btn-sm btn-soft" href="{{ url_for('queue_page', patient_id=p.patient_id) }}" title="Issue ticket">{{ icon('ticket', 15) }}</a>
+              <a class="btn btn-sm" href="{{ url_for('patients', edit=p.patient_id) }}" title="Edit">{{ icon('edit', 15) }}</a>
+              <form method="post" action="{{ url_for('delete_patient', patient_id=p.patient_id) }}"
+                    {{ verify_attrs('Delete ' ~ p.full_name ~ '? This cannot be undone. Enter your password to confirm.', danger=True) }}>
+                <button class="btn btn-sm btn-danger" title="Delete">{{ icon('trash', 15) }}</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="5"><div class="empty">{{ icon('search', 28) }}<strong>No patients found</strong>Try another name or contact number.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</section>
+{% endblock %}

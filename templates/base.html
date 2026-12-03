@@ -1,0 +1,120 @@
+{% from "_ui.html" import icon, avatar %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Clinic Queue{% endblock %} · {{ clinic.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="layout">
+  {% set ep = request.endpoint %}
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('home') }}">
+      <div class="brand-mark">+</div>
+      <div>
+        <div class="brand-name">{{ clinic.name }}</div>
+        <div class="brand-sub">{{ clinic.specialization }} Clinic</div>
+      </div>
+    </a>
+
+    <div class="side-scroll">
+      <nav class="nav">
+      {% if user.role == 'admin' %}
+        <div class="nav-section">Front desk</div>
+        <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">{{ icon('dashboard') }} Dashboard</a>
+        <a href="{{ url_for('queue_page') }}" class="{{ 'active' if ep == 'queue_page' }}">{{ icon('ticket') }} Queue <span class="badge">{{ waiting_total }}</span></a>
+        <a href="{{ url_for('patients') }}" class="{{ 'active' if ep in ('patients', 'save_patient', 'patient_detail') }}">{{ icon('users') }} Patients</a>
+        <div class="nav-section">Records</div>
+        <a href="{{ url_for('records') }}" class="{{ 'active' if ep == 'records' }}">{{ icon('file') }} Visit Records</a>
+        <a href="{{ url_for('users') }}" class="{{ 'active' if ep in ('users', 'add_user') }}">{{ icon('shield') }} User Accounts</a>
+        <div class="nav-section">Screen</div>
+        <a href="{{ url_for('display') }}" target="_blank" rel="noopener">{{ icon('tv') }} In Consultation Display</a>
+      {% elif user.role == 'doctor' %}
+        <div class="nav-section">Consultation</div>
+        <a href="{{ url_for('doctor') }}" class="{{ 'active' if ep == 'doctor' }}">{{ icon('stethoscope') }} Doctor's Panel <span class="badge">{{ waiting_total }}</span></a>
+        <a href="{{ url_for('patients') }}" class="{{ 'active' if ep in ('patients', 'patient_detail') }}">{{ icon('users') }} Patients</a>
+        <a href="{{ url_for('records') }}" class="{{ 'active' if ep == 'records' }}">{{ icon('file') }} Visit Records</a>
+        <div class="nav-section">Screen</div>
+        <a href="{{ url_for('display') }}" target="_blank" rel="noopener">{{ icon('tv') }} In Consultation Display</a>
+      {% else %}
+        <div class="nav-section">Queue</div>
+        <a href="{{ url_for('my_dashboard') }}" class="{{ 'active' if ep == 'my_dashboard' }}">{{ icon('ticket') }} Get a Ticket</a>
+        <a href="{{ url_for('my_patients') }}" class="{{ 'active' if ep in ('my_patients', 'my_save_patient') }}">{{ icon('user-plus') }} My Patients</a>
+        <a href="{{ url_for('my_visits') }}" class="{{ 'active' if ep == 'my_visits' }}">{{ icon('history') }} Visit History</a>
+      {% endif %}
+        <div class="nav-section">Account</div>
+        <a href="{{ url_for('profile') }}" class="{{ 'active' if ep == 'profile' }}">{{ icon('user') }} My Account</a>
+      </nav>
+    </div>
+
+    <div class="side-user">
+      <a class="side-user-row" href="{{ url_for('profile') }}" title="My Account">
+        {{ avatar(user, '', user|photo_url) }}
+        <div>
+          <div class="side-user-name">{{ user.full_name }}</div>
+          <div class="side-user-role">{{ {'admin': 'Admin · Assistant', 'doctor': 'Doctor', 'patient': 'Patient account'}[user.role] }}</div>
+        </div>
+      </a>
+      <form method="post" action="{{ url_for('logout') }}">
+        <button class="btn btn-sm btn-side">{{ icon('logout', 16) }} Log out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost icon-btn menu-toggle" type="button" aria-label="Open menu"
+              onclick="document.body.classList.toggle('nav-open')">{{ icon('menu', 22) }}</button>
+      <div class="page-title">
+        <h1>{% block heading %}{% endblock %}</h1>
+        <div class="page-help">{% block help %}{% endblock %}</div>
+      </div>
+      <div class="date-chip">{{ icon('calendar', 16) }} {{ today_text }}</div>
+      <div class="consult-chip" title="Ticket currently with the doctor">
+        <span class="dot {{ 'live' if in_consultation_ticket }}"></span>
+        <span class="label">In Consultation</span>
+        <strong>{{ in_consultation_ticket or '—' }}</strong>
+      </div>
+    </header>
+
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-stack">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ icon({'success': 'check-circle', 'error': 'x-circle'}.get(category, 'info'), 20) }}<div>{{ message }}</div></div>
+        {% endfor %}</div>{% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+{# ---------- Verification pop-up: shown before any update / delete ---------- #}
+<dialog class="verify" id="verify-dialog">
+  <form method="dialog" id="verify-form" novalidate>
+    <div class="verify-body">
+      <div class="verify-icon">{{ icon('lock', 26) }}</div>
+      <h2>Confirm it's you</h2>
+      <p class="verify-msg" id="verify-msg">Enter your password to save this change.</p>
+      <label class="field">
+        <span>Your password</span>
+        <div class="pw-wrap">
+          <input type="password" id="verify-password" autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-toggle-pw="verify-password" aria-label="Show password">{{ icon('eye', 18) }}</button>
+        </div>
+      </label>
+      <div class="verify-error" id="verify-error"></div>
+    </div>
+    <div class="verify-foot">
+      <button type="button" class="btn" id="verify-cancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="verify-ok">{{ icon('check', 16) }} Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

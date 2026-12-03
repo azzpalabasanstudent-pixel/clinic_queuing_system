@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>In Consultation · {{ clinic.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="display-body">
+  <div class="display">
+    <div class="display-top">
+      <div class="brand" style="padding:0">
+        <div class="brand-mark">+</div>
+        <div><div class="brand-name">{{ clinic.name }}</div><div class="brand-sub">{{ clinic.specialization }} Clinic</div></div>
+      </div>
+      <div id="clock" class="display-clock">—</div>
+    </div>
+
+    <div class="display-center">
+      <div class="display-label"><span class="dot" id="live-dot"></span> IN CONSULTATION</div>
+      <div id="ticket" class="display-ticket">—</div>
+      <div id="name" class="display-name">Please wait for your number</div>
+      <div id="service" class="display-sub"></div>
+    </div>
+
+    <div>
+      <div class="display-bottom">
+        <span class="lbl">NEXT</span>
+        <div id="next" style="display:flex;gap:14px"></div>
+      </div>
+      <div id="waiting" class="display-foot"></div>
+    </div>
+  </div>
+
+<script>
+  let lastTicket = null;
+  async function refresh() {
+    try {
+      const res = await fetch("{{ url_for('api_in_consultation') }}");
+      const d = await res.json();
+      document.getElementById("clock").textContent = d.time;
+      document.getElementById("ticket").textContent = d.ticket_no || "—";
+      document.getElementById("name").textContent = d.name || "Please wait for your number";
+      document.getElementById("service").textContent = d.ticket_no ? "Please proceed to the doctor's room" : "";
+      document.getElementById("live-dot").className = "dot" + (d.ticket_no ? " live" : "");
+      const next = document.getElementById("next");
+      next.replaceChildren();
+      if (d.next.length) {
+        d.next.forEach(function (t) {
+          const s = document.createElement("span");
+          s.className = "next-ticket";
+          s.textContent = t;
+          next.appendChild(s);
+        });
+      } else {
+        next.textContent = "—";
+      }
+      document.getElementById("waiting").textContent = d.waiting + " patient(s) waiting";
+      if (d.ticket_no && d.ticket_no !== lastTicket) {
+        const el = document.getElementById("ticket");
+        el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+        lastTicket = d.ticket_no;
+      }
+    } catch (e) {
+      document.getElementById("waiting").textContent = "Reconnecting…";
+    }
+  }
+  refresh();
+  setInterval(refresh, 2000);
+</script>
+</body>
+</html>

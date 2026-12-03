@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, verify_attrs %}
+{% block title %}Visit Records{% endblock %}
+{% block heading %}Visit Records{% endblock %}
+{% block help %}All consultations. Filter by date, status or patient name; click a name to see that patient's history.{% endblock %}
+{% block content %}
+<div class="card">
+  <form method="get" class="form">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end">
+      <label class="field"><span>From</span><input type="date" name="date_from" value="{{ f.date_from }}"></label>
+      <label class="field"><span>To</span><input type="date" name="date_to" value="{{ f.date_to }}"></label>
+      <label class="field"><span>Status</span>
+        <select name="status">
+          <option value="">All</option>
+          {% for s in statuses %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Patient</span>
+        <div class="input-icon">{{ icon('search', 17) }}<input name="name" value="{{ f.name }}" placeholder="Name…"></div>
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary">{{ icon('filter', 15) }} Filter</button>
+        <a class="btn" href="{{ url_for('records') }}">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<section class="stats compact">
+  <div class="stat"><div class="stat-icon">{{ icon('file', 20) }}</div><div><div class="stat-label">Records shown</div><div class="stat-value">{{ summary.count }}</div></div></div>
+  <div class="stat"><div class="stat-icon green">{{ icon('check-circle', 20) }}</div><div><div class="stat-label">Completed</div><div class="stat-value">{{ summary.done }}</div></div></div>
+  <div class="stat"><div class="stat-icon">{{ icon('coins', 20) }}</div><div><div class="stat-label">Fees (completed)</div><div class="stat-value sm">{{ summary.income|peso }}</div></div></div>
+</section>
+
+<div class="card">
+  <div class="table-wrap"><table>
+    <thead>
+      <tr><th>Date · Ticket</th><th>Patient</th><th>Concern</th><th>Fee</th><th>Status</th><th>Doctor's notes</th>{% if user.role == 'admin' %}<th></th>{% endif %}</tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="nowrap">{{ r.visit_date }}<br><span class="ticket {{ 'p' if r.ticket_no.startswith('P') }}" style="margin-top:4px">{{ r.ticket_no }}</span></td>
+        <td class="nowrap"><a class="person" href="{{ url_for('patient_detail', patient_id=r.patient_id, back=request.full_path) }}"><span><span class="person-name">{{ r.full_name }}</span>
+          <div class="person-sub">{{ r.priority_level }}</div></span></a></td>
+        <td class="wrap">{{ r.concern }}</td>
+        <td class="nowrap">{{ r.fee|peso }}</td>
+        <td class="nowrap"><span class="status {{ r.status|status_class }}">{{ r.status }}</span>
+          <div class="small muted" style="margin-top:4px">{{ r.time_in|clock }} → {{ r.time_done|clock }}</div></td>
+        <td class="wrap">{{ r.notes or '' }}</td>
+        {% if user.role == 'admin' %}
+        <td>
+          {% if r.status == 'Cancelled' %}
+          <form method="post" action="{{ url_for('delete_record', visit_id=r.visit_id) }}"
+                {{ verify_attrs('Delete cancelled ticket ' ~ r.ticket_no ~ ' (' ~ r.visit_date ~ ')? Enter your password to confirm.', danger=True) }}>
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn btn-sm btn-danger" title="Delete">{{ icon('trash', 15) }}</button>
+          </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="7"><div class="empty">{{ icon('file', 28) }}<strong>No records match the filters</strong></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

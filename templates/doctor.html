@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Doctor's Panel{% endblock %}
+{% block heading %}Doctor's Panel{% endblock %}
+{% block help %}Call a patient, write notes, then press Done &amp; Call Next.{% endblock %}
+{% block content %}
+<section class="grid-main">
+  {# ---------------- left: the patient in consultation ---------------- #}
+  <div>
+  {% if serving %}
+    <div class="card">
+      <div class="card-head">
+        <span class="dot live"></span><span class="muted small" style="letter-spacing:.06em;font-weight:700">IN CONSULTATION</span>
+        <span class="spacer"></span>
+        <a class="btn btn-sm btn-soft" href="{{ url_for('patient_detail', patient_id=serving.patient_id, back=url_for('doctor')) }}">{{ icon('history', 15) }} History</a>
+      </div>
+      <div class="profile-head">
+        <div class="big-number {{ 'p' if serving.ticket_no.startswith('P') }}">{{ serving.ticket_no }}</div>
+        <div>
+          <h2 style="font-size:20px">{{ serving.full_name }}</h2>
+          <div class="muted">{{ serving.birth_date|age }} yrs · {{ serving.sex }}
+            {% if serving.priority_level != 'Regular' %}<span class="tag">{{ serving.priority_level }}</span>{% endif %}</div>
+        </div>
+      </div>
+      <div class="notice" style="margin:16px 0;background:var(--primary-soft);border-color:transparent;color:var(--text)">
+        {{ icon('clipboard', 18) }}<div><div class="small muted">Concern</div><strong style="font-size:15.5px">{{ serving.concern }}</strong></div>
+      </div>
+      <form method="post" action="{{ url_for('mark_done', visit_id=serving.visit_id) }}" class="form">
+        <label class="field"><span>Notes <span class="hint">(optional)</span></span>
+          <textarea name="notes" rows="4" maxlength="1000" placeholder="Diagnosis, advice, prescription…"></textarea>
+        </label>
+        <div class="actions">
+          <button class="btn btn-primary btn-lg" name="and_next" value="1">{{ icon('check', 18) }} Done &amp; Call Next</button>
+          <button class="btn btn-lg">Mark as Done</button>
+        </div>
+      </form>
+    </div>
+
+    {% if history %}
+    <div class="card">
+      <div class="card-head"><h2>Past visits</h2></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Concern</th><th>Notes</th></tr></thead>
+        <tbody>
+        {% for h in history[:5] %}
+          <tr><td class="nowrap">{{ h.visit_date }}</td><td class="wrap">{{ h.concern }}</td><td class="wrap">{{ h.notes or '—' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="card consult-box idle" style="text-align:center;padding:36px 20px">
+      <h2>No patient in consultation</h2>
+      <p class="muted">{{ waiting }} waiting{% if upcoming %} · next: <span class="ticket {{ 'p' if upcoming[0].ticket_no.startswith('P') }}">{{ upcoming[0].ticket_no }}</span> {{ upcoming[0].patient_name }}{% endif %}</p>
+      <form method="post" action="{{ url_for('call_next') }}">
+        <input type="hidden" name="next" value="{{ url_for('doctor') }}">
+        <button class="btn btn-primary btn-lg" {{ 'disabled' if not upcoming }}>{{ icon('megaphone') }} Call Next Patient</button>
+      </form>
+    </div>
+  {% endif %}
+  </div>
+
+  {# ---------------- right: waiting list with a Call button on every patient ---------------- #}
+  <div class="card">
+    <div class="card-head"><h2>Waiting</h2><span class="sub">{{ waiting }} · in calling order</span></div>
+    {% if upcoming %}
+      <ul class="next-list">
+      {% for t in upcoming %}
+        <li>
+          <span class="pos">{{ loop.index }}</span>
+          <span class="ticket {{ 'p' if t.ticket_no.startswith('P') }}">{{ t.ticket_no }}</span>
+          <div class="grow">
+            <div><strong>{{ t.patient_name }}</strong>
+              {% if t.priority_level != 'Regular' %}<span class="tag">{{ t.priority_level }}</span>{% endif %}</div>
+            <div class="concern">{{ t.concern }}</div>
+          </div>
+          {% if not serving %}
+          <form method="post" action="{{ url_for('call_patient', visit_id=t.visit_id) }}">
+            <input type="hidden" name="next" value="{{ url_for('doctor') }}">
+            <button class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-soft' }}">{{ icon('megaphone', 14) }} Call</button>
+          </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      {% if serving %}<p class="muted small" style="margin:10px 0 0">Finish the current patient to call the next one.</p>{% endif %}
+    {% else %}
+      <div class="empty">{{ icon('check-circle', 28) }}<strong>No one is waiting</strong></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

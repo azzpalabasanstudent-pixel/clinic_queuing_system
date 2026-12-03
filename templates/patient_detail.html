@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar %}
+{% block title %}{{ patient.full_name }} · Patient History{% endblock %}
+{% block heading %}{{ patient.full_name }}{% endblock %}
+{% block help %}Patient history — every consultation, with the concern and the doctor's notes.{% endblock %}
+{% block content %}
+<div class="actions" style="margin-bottom:16px">
+  <a class="btn" href="{{ back_url }}">{{ icon('arrow-left', 16) }} Back</a>
+  {% if user.role == 'admin' %}
+    <a class="btn" href="{{ url_for('patients', edit=patient.patient_id) }}">{{ icon('edit', 16) }} Edit patient</a>
+    {% if not active %}<a class="btn btn-primary" href="{{ url_for('queue_page', patient_id=patient.patient_id) }}">{{ icon('ticket', 16) }} Issue ticket</a>{% endif %}
+  {% endif %}
+</div>
+
+<section class="grid-side">
+  <div class="card">
+    <div class="profile-head">
+      {{ avatar(patient, 'lg') }}
+      <div>
+        <h2>{{ patient.full_name }}</h2>
+        <div class="muted small">Patient #{{ patient.patient_id }}</div>
+        <div style="margin-top:6px">{% if patient.patient_type != 'Regular' %}<span class="tag">{{ icon('star', 12) }} {{ patient.patient_type }} · Priority</span>{% else %}<span class="tag gray">Regular lane</span>{% endif %}</div>
+      </div>
+    </div>
+    <hr>
+    <dl class="details">
+      <dt>{{ icon('calendar', 15) }} Age</dt><dd>{{ patient.birth_date|age }} yrs ({{ patient.birth_date }})</dd>
+      <dt>{{ icon('user', 15) }} Sex</dt><dd>{{ patient.sex }}</dd>
+      <dt>{{ icon('phone', 15) }} Contact</dt><dd>{{ patient.contact_no }}</dd>
+      <dt>{{ icon('info', 15) }} Address</dt><dd>{{ patient.address }}</dd>
+      <dt>{{ icon('shield', 15) }} Account</dt><dd>{{ ('@' ~ patient.account_username ~ ' (' ~ patient.account_name ~ ')') if patient.account_username else 'Walk-in (front desk)' }}</dd>
+      <dt>{{ icon('clock', 15) }} Registered</dt><dd>{{ patient.created_at[:10] }}</dd>
+    </dl>
+    {% if active %}
+      <div class="alert alert-info" style="margin:16px 0 0">{{ icon('ticket', 20) }}<div>Today: <strong>{{ active.ticket_no }}</strong> · {{ active.status }}<br><span class="small">{{ active.concern }}</span></div></div>
+    {% endif %}
+  </div>
+
+  <div>
+    <section class="stats compact">
+      <div class="stat"><div class="stat-icon">{{ icon('file', 20) }}</div><div><div class="stat-label">Total visits</div><div class="stat-value">{{ summary.total or 0 }}</div></div></div>
+      <div class="stat"><div class="stat-icon green">{{ icon('check-circle', 20) }}</div><div><div class="stat-label">Completed</div><div class="stat-value">{{ summary.done or 0 }}</div></div></div>
+      <div class="stat"><div class="stat-icon gray">{{ icon('x-circle', 20) }}</div><div><div class="stat-label">Cancelled</div><div class="stat-value">{{ summary.cancelled or 0 }}</div></div></div>
+      <div class="stat"><div class="stat-icon">{{ icon('calendar', 20) }}</div><div><div class="stat-label">Last visit</div><div class="stat-value sm">{{ summary.last_visit or '—' }}</div></div></div>
+    </section>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-icon">{{ icon('history') }}</div><h2>Visit history</h2>
+        <span class="spacer"></span>
+        <form method="get" class="searchbar">
+          <input type="hidden" name="back" value="{{ back_url }}">
+          <input type="date" name="date_from" value="{{ date_from }}" title="From" style="width:150px">
+          <input type="date" name="date_to" value="{{ date_to }}" title="To" style="width:150px">
+          <button class="btn">{{ icon('filter', 15) }} Filter</button>
+          {% if date_from or date_to %}<a class="btn btn-ghost" href="{{ url_for('patient_detail', patient_id=patient.patient_id, back=back_url) }}">Reset</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date · Ticket</th><th>Concern</th><th>Status · Time</th><th>Fee</th><th>Doctor's notes</th></tr></thead>
+        <tbody>
+        {% for v in visits %}
+          <tr>
+            <td class="nowrap">{{ v.visit_date }}<br><span class="ticket {{ 'p' if v.ticket_no.startswith('P') }}" style="margin-top:4px">{{ v.ticket_no }}</span></td>
+            <td class="wrap">{{ v.concern }}</td>
+            <td class="nowrap"><span class="status {{ v.status|status_class }}">{{ v.status }}</span>
+              <div class="small muted" style="margin-top:4px">In {{ v.time_in|clock }}<br>Done {{ v.time_done|clock }}</div></td>
+            <td class="nowrap">{{ v.fee|peso }}</td>
+            <td class="wrap">{{ v.notes or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5"><div class="empty">{{ icon('history', 28) }}<strong>No visits{{ ' in this date range' if date_from or date_to }}</strong></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <p class="muted small" style="margin:12px 0 0">View only — visit records are kept as the patient's medical history.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

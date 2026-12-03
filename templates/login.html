@@ -1,0 +1,34 @@
+{% extends "auth_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<h2>Welcome back</h2>
+<p class="muted" style="margin:0 0 20px">Log in to your account to continue.</p>
+<form method="post" class="form" novalidate>
+  <label class="field"><span>Username</span>
+    <div class="input-icon">{{ icon('user', 17) }}
+      <input name="username" value="{{ username }}" autocomplete="username" autofocus placeholder="Enter your username">
+    </div>
+  </label>
+  <label class="field"><span>Password</span>
+    <div class="pw-wrap">
+      <input type="password" name="password" id="login-pw" autocomplete="current-password" placeholder="Enter your password">
+      <button type="button" class="pw-toggle" data-toggle-pw="login-pw" aria-label="Show password">{{ icon('eye') }}</button>
+    </div>
+  </label>
+  <button class="btn btn-primary btn-lg btn-block">Log in {{ icon('arrow-right', 18) }}</button>
+</form>
+<hr>
+<p class="center" style="margin:0">No account yet? <a href="{{ url_for('signup') }}"><strong>Create an account</strong></a></p>
+
+<details class="demo-box">
+  <summary>Demo accounts (remove before real use)</summary>
+  <table>
+    <tr><th>Role</th><th>Username</th><th>Password</th></tr>
+    <tr><td>Admin</td><td>admin</td><td>admin123</td></tr>
+    <tr><td>Doctor</td><td>doctor</td><td>doctor123</td></tr>
+    <tr><td>Patient</td><td>maria</td><td>patient123</td></tr>
+    <tr><td>Patient (family)</td><td>juan</td><td>patient123</td></tr>
+  </table>
+</details>
+{% endblock %}

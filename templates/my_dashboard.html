@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar, verify_attrs %}
+{% block title %}Get a Ticket{% endblock %}
+{% block heading %}Hello, {{ user.full_name.split()[0] }}!{% endblock %}
+{% block help %}Get a queue ticket for you or a family member.{% endblock %}
+{% block content %}
+<section class="grid-main">
+  <div>
+    {% for t in tickets %}
+    <div class="card ticket-card {{ 'p' if t.priority_level != 'Regular' }}">
+      <div class="top">
+        <div>
+          <div class="muted small">Ticket for</div>
+          <h2 style="font-size:19px">{{ t.full_name }}</h2>
+          <div class="meta">{{ clinic.service }} · {{ t.concern }}</div>
+          <div style="margin-top:6px">{% if t.priority_level != 'Regular' %}<span class="tag">{{ icon('star', 12) }} {{ t.priority_level }} · Priority lane</span>{% else %}<span class="tag gray">Regular lane</span>{% endif %}</div>
+        </div>
+        <div class="big-number {{ 'p' if t.priority_level != 'Regular' }}">{{ t.ticket_no }}</div>
+      </div>
+      {% if t.status == 'In Consultation' %}
+        <div class="turn">{{ icon('megaphone', 20) }} It's {{ t.full_name.split()[0] }}'s turn! Please go to the doctor's room.</div>
+      {% else %}
+        <section class="stats compact" style="margin:14px 0 10px">
+          <div class="stat"><div class="stat-icon orange">{{ icon('users', 18) }}</div><div><div class="stat-label">Patients ahead</div><div class="stat-value">{{ t.ahead }}</div></div></div>
+          <div class="stat"><div class="stat-icon">{{ icon('clock', 18) }}</div><div><div class="stat-label">Estimated wait</div><div class="stat-value sm">~{{ t.est_wait }} min</div></div></div>
+        </section>
+        <form method="post" action="{{ url_for('my_cancel_ticket', visit_id=t.visit_id) }}"
+              {{ verify_attrs('Cancel ticket ' ~ t.ticket_no ~ ' for ' ~ t.full_name ~ '? Enter your password to confirm.', danger=True) }}>
+          <button class="btn btn-sm btn-danger">{{ icon('x', 14) }} Cancel this ticket</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="card">
+      <div class="card-head"><div class="card-icon">{{ icon('ticket') }}</div><h2>Get a queue ticket</h2></div>
+      {% if not my_patients %}
+        <ol class="steps">
+          <li class="done">Create account</li>
+          <li class="on">Register patient</li>
+          <li>Get a ticket</li>
+        </ol>
+        <div class="empty" style="padding:16px">{{ icon('user-plus', 32) }}<strong>Register a patient first</strong>
+          Before getting a ticket, add the person who will be consulted (you or a family member).</div>
+        <div class="center"><a class="btn btn-primary btn-lg" href="{{ url_for('my_patients') }}">{{ icon('user-plus') }} Register a patient</a></div>
+      {% elif not available %}
+        <div class="empty" style="padding:16px">{{ icon('check-circle', 30) }}<strong>All your patients have a ticket today</strong></div>
+        <div class="center"><a class="btn" href="{{ url_for('my_patients') }}">{{ icon('user-plus', 16) }} Register another patient</a></div>
+      {% else %}
+        <form method="post" action="{{ url_for('my_get_ticket') }}" class="form">
+          <label class="field"><span>Who is the ticket for? <span class="req">*</span></span>
+            <select name="patient_id" required>
+              <option value="">— select patient —</option>
+              {% for p in available %}
+                <option value="{{ p.patient_id }}" {{ 'selected' if selected == p.patient_id }}>{{ p.full_name }} · {{ p.patient_type }} · {{ p.lane }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>What do you want to have checked? <span class="req">*</span></span>
+            <textarea name="concern" rows="3" maxlength="300" required placeholder="e.g. high blood pressure, cough for 3 days, blood sugar check, medical certificate"></textarea>
+          </label>
+          <div class="actions">
+            <button class="btn btn-primary btn-lg">{{ icon('ticket') }} Get a Ticket</button>
+            <a class="btn" href="{{ url_for('my_patients') }}">{{ icon('user-plus', 16) }} Register another patient</a>
+          </div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card {{ 'consult-box' if serving else 'consult-box idle' }}">
+      <div class="label"><span class="dot {{ 'live' if serving }}"></span> In Consultation</div>
+      <div class="big" style="{{ '' if serving else 'color:var(--muted)' }}">{{ serving.ticket_no if serving else '—' }}</div>
+      <div class="meta" style="{{ '' if serving else 'color:var(--muted)' }}">{{ waiting }} waiting · {{ stats.total }} patients today</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-icon">{{ icon('stethoscope') }}</div><h2>Your doctor</h2></div>
+      <div class="profile-head">
+        {% if doctor %}{{ avatar(doctor, 'lg', doctor|photo_url) }}{% endif %}
+        <div>
+          <strong>{{ doctor.full_name if doctor else 'Doctor not available' }}</strong>
+          <div class="muted">{{ clinic.specialization }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "auth_base.html" %}
+{% from "_ui.html" import icon, password_fields %}
+{% block title %}Create account{% endblock %}
+{% block wrap_class %}wide{% endblock %}
+{% block content %}
+<h2>Create an account</h2>
+<p class="muted" style="margin:0 0 14px">You can be the patient, or a parent / guardian getting a ticket for a family member.</p>
+<ol class="steps">
+  <li class="on">Create account</li>
+  <li>Register patient</li>
+  <li>Get a ticket</li>
+</ol>
+
+{% if errors %}
+  <div class="alert alert-error">{{ icon('x-circle', 20) }}<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" class="form" novalidate>
+  <label class="field"><span>Your full name <span class="req">*</span></span>
+    <input name="full_name" value="{{ form.full_name or '' }}" maxlength="100" autocomplete="name" placeholder="e.g. Rosa Mercado">
+  </label>
+  <div class="row">
+    <label class="field"><span>Email <span class="req">*</span></span>
+      <input type="email" name="email" value="{{ form.email or '' }}" maxlength="120" autocomplete="email" placeholder="name@email.com">
+    </label>
+    <label class="field"><span>Contact no. <span class="req">*</span></span>
+      <input name="contact_no" value="{{ form.contact_no or '' }}" placeholder="09XXXXXXXXX" maxlength="13" autocomplete="tel">
+    </label>
+  </div>
+  <label class="field"><span>Username <span class="req">*</span></span>
+    <input name="username" value="{{ form.username or '' }}" maxlength="30" autocomplete="username" placeholder="4-30 letters or numbers">
+  </label>
+  {{ password_fields(password_rules, prefix='signup') }}
+  <button class="btn btn-primary btn-lg btn-block">Create account {{ icon('arrow-right', 18) }}</button>
+</form>
+<hr>
+<p class="center" style="margin:0">Already have an account? <a href="{{ url_for('login') }}"><strong>Log in</strong></a></p>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, avatar, verify_attrs, password_fields %}
+{% block title %}My Account{% endblock %}
+{% block heading %}My Account{% endblock %}
+{% block help %}Your photo, details and password.{% endblock %}
+{% block content %}
+<section class="grid-side">
+  {# ---------------- left: photo ---------------- #}
+  <div>
+    <div class="card center">
+      <div style="display:flex;justify-content:center;margin-bottom:12px">
+        {% set purl = user|photo_url %}
+        <img id="photo-preview" class="avatar xl" src="{{ purl or '' }}" alt="" {{ 'hidden' if not purl }}>
+        {% if not purl %}<span id="photo-preview-fallback" class="avatar xl">{{ user.full_name.replace('Dr. ', '')[:1] }}</span>{% endif %}
+      </div>
+      <h2>{{ user.full_name }}</h2>
+      <div class="muted">@{{ user.username }}</div>
+      <div style="margin:8px 0 4px"><span class="role role-{{ user.role }}">{{ {'admin': 'Admin', 'doctor': 'Doctor', 'patient': 'Patient account'}[user.role] }}</span></div>
+      <div class="muted small">Member since {{ user.created_at[:10] }}
+        {% if patient_count is not none %}<br>{{ patient_count }} registered patient{{ '' if patient_count == 1 else 's' }} · <a href="{{ url_for('my_patients') }}">manage</a>{% endif %}
+      </div>
+      <hr>
+      <form method="post" action="{{ url_for('upload_photo') }}" enctype="multipart/form-data" class="form" style="text-align:left">
+        <label class="field"><span>{{ icon('camera', 16) }} Upload photo</span>
+          <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" data-preview="photo-preview" required>
+          <span class="hint">JPG, PNG or WEBP · max 2 MB</span>
+        </label>
+        <button class="btn btn-primary btn-block">{{ icon('camera', 16) }} Save photo</button>
+      </form>
+      {% if user.photo %}
+      <form method="post" action="{{ url_for('remove_photo') }}" style="margin-top:8px">
+        <button class="btn btn-danger btn-block">{{ icon('trash', 16) }} Remove photo</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ---------------- right: details + password ---------------- #}
+  <div>
+    <div class="card">
+      <div class="card-head"><div class="card-icon">{{ icon('user') }}</div><h2>Account details</h2></div>
+      {% if errors %}
+        <div class="alert alert-error">{{ icon('x-circle', 20) }}<ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      <form method="post" class="form" novalidate {{ verify_attrs('Enter your password to save the changes to your account details.') }}>
+        <input type="hidden" name="action" value="details">
+        <div class="row">
+          <label class="field"><span>Full name <span class="req">*</span></span>
+            <input name="full_name" value="{{ form.full_name or '' }}" maxlength="100" autocomplete="name">
+          </label>
+          <label class="field"><span>Username <span class="req">*</span></span>
+            <input name="username" value="{{ form.username or '' }}" maxlength="30" autocomplete="username">
+          </label>
+        </div>
+        <div class="row">
+          <label class="field"><span>Email {% if user.role == 'patient' %}<span class="req">*</span>{% endif %}</span>
+            <div class="input-icon">{{ icon('mail', 17) }}<input type="email" name="email" value="{{ form.email or '' }}" maxlength="120" autocomplete="email"></div>
+          </label>
+          <label class="field"><span>Contact no. {% if user.role == 'patient' %}<span class="req">*</span>{% endif %}</span>
+            <div class="input-icon">{{ icon('phone', 17) }}<input name="contact_no" value="{{ form.contact_no or '' }}" placeholder="09XXXXXXXXX" maxlength="13" autocomplete="tel"></div>
+          </label>
+        </div>
+        <div class="actions"><button class="btn btn-primary">{{ icon('check', 16) }} Save changes</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-icon">{{ icon('key') }}</div><h2>Change password</h2>
+        <span class="sub">Your current password confirms it's you.</span></div>
+      {% if pw_errors %}
+        <div class="alert alert-error">{{ icon('x-circle', 20) }}<ul>{% for e in pw_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+      {% endif %}
+      <form method="post" class="form" novalidate>
+        <input type="hidden" name="action" value="password">
+        <label class="field"><span>Current password <span class="req">*</span></span>
+          <div class="pw-wrap">
+            <input type="password" name="current_password" id="pw-current" autocomplete="current-password">
+            <button type="button" class="pw-toggle" data-toggle-pw="pw-current" aria-label="Show password">{{ icon('eye') }}</button>
+          </div>
+        </label>
+        {{ password_fields(password_rules, new_name='new_password', prefix='pwc', new_label='New password') }}
+        <div class="actions"><button class="btn btn-primary">{{ icon('lock', 16) }} Change password</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

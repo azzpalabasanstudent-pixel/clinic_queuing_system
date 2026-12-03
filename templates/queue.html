@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, verify_attrs %}
+{% block title %}Queue{% endblock %}
+{% block heading %}Front Desk Queue{% endblock %}
+{% block help %}Issue tickets, call patients, and mark them Done. Priority patients are called first.{% endblock %}
+{% block content %}
+<section class="grid-side">
+  <div>
+    {% set back_to = url_for('queue_page') %}
+    {% include "_consult_admin.html" %}
+
+    <div class="card">
+      <div class="card-head"><div class="card-icon">{{ icon('ticket') }}</div><h2>Issue a ticket</h2></div>
+      <form method="post" action="{{ url_for('add_to_queue') }}" class="form">
+        <label class="field"><span>Patient <span class="req">*</span></span>
+          <select name="patient_id" required>
+            <option value="">— select patient —</option>
+            {% for p in patients %}
+              <option value="{{ p.patient_id }}" {{ 'selected' if selected_patient == p.patient_id }}>{{ p.full_name }} · {{ p.patient_type }}</option>
+            {% endfor %}
+          </select>
+          <span class="hint">Not in the list? <a href="{{ url_for('patients') }}">Register the patient first</a>.</span>
+        </label>
+        <label class="field"><span>What does the patient want to have checked? <span class="req">*</span></span>
+          <textarea name="concern" rows="2" maxlength="300" required placeholder="e.g. high blood pressure, cough for 3 days"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" name="urgent"> Urgent case (put in the priority lane)</label>
+        <button class="btn btn-primary">{{ icon('plus', 16) }} Issue Ticket</button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    {% for lane_name, lane, cls, ico in [('Priority lane', priority_list, 'p', 'star'), ('Regular lane', regular_list, 'r', 'users')] %}
+    <div class="card lane-{{ cls }}">
+      <div class="card-head">
+        <div class="card-icon {{ 'orange' if cls == 'p' }}">{{ icon(ico) }}</div>
+        <h2>{{ lane_name }}</h2><span class="sub">{{ lane|length }} waiting</span>
+      </div>
+      {% if lane %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Ticket</th><th>Patient</th><th>Concern</th><th>Time in</th><th></th></tr></thead>
+        <tbody>
+        {% for t in lane %}
+          <tr>
+            <td class="muted">{{ loop.index }}</td>
+            <td><span class="ticket {{ 'p' if cls == 'p' }}">{{ t.ticket_no }}</span></td>
+            <td class="nowrap"><strong>{{ t.patient_name }}</strong>{% if t.priority_level != 'Regular' %}<br><span class="tag">{{ t.priority_level }}</span>{% endif %}</td>
+            <td class="wrap">{{ t.concern }}</td>
+            <td class="nowrap muted">{{ t.time_in|clock }}</td>
+            <td>
+              <div class="row-actions">
+              {% if not serving %}
+              <form method="post" action="{{ url_for('call_patient', visit_id=t.visit_id) }}">
+                <input type="hidden" name="next" value="{{ url_for('queue_page') }}">
+                <button class="btn btn-sm btn-soft">{{ icon('megaphone', 14) }} Call</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('cancel_ticket', visit_id=t.visit_id) }}"
+                    {{ verify_attrs('Cancel ticket ' ~ t.ticket_no ~ ' of ' ~ t.patient_name ~ '? Enter your password to confirm.', danger=True) }}>
+                <input type="hidden" name="next" value="{{ url_for('queue_page') }}">
+                <button class="btn btn-sm btn-danger">{{ icon('x', 14) }} Cancel</button>
+              </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+        <div class="empty">{{ icon(ico, 28) }}<strong>No one waiting</strong></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
