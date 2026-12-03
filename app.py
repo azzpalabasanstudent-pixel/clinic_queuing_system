@@ -709,9 +709,15 @@ def create_app(db_path=None, reset=False, upload_folder=None):
     app = Flask(__name__)
     app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
     app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024          # uploads: 3 MB request limit
-    app.config["UPLOAD_FOLDER"] = upload_folder or os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                               "uploads", "avatars")
+
+    default_upload_folder = (
+        os.path.join("/tmp", "uploads", "avatars")
+        if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME")
+        else os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads", "avatars")
+    )
+    app.config["UPLOAD_FOLDER"] = upload_folder or os.environ.get("UPLOAD_FOLDER", default_upload_folder)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
     load_queue_from_db()
     register_template_helpers(app)
     register_auth_routes(app)
