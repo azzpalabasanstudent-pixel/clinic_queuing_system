@@ -58,27 +58,6 @@ def load_queue_from_db():
     for v in db.waiting_visits_today():
         clinic_queue.add(visit_to_ticket(v))
 
-
-def create_app(db_path=None, reset=False, upload_folder=None):
-    if db_path:
-        db.set_db_path(db_path)
-    if reset or not os.path.exists(db.DB_PATH):
-        db.init_db(with_seed=True)
-
-    app = Flask(__name__)
-    app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
-    app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024          # uploads: 3 MB request limit
-    app.config["UPLOAD_FOLDER"] = upload_folder or os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                               "uploads", "avatars")
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-    load_queue_from_db()
-    register_template_helpers(app)
-    register_auth_routes(app)
-    register_routes(app)
-    return app
-
-app = create_app()
-
 def register_template_helpers(app):
     @app.template_filter("age")
     def age_filter(birth_date):
@@ -120,6 +99,7 @@ def register_template_helpers(app):
     @app.template_filter("status_class")
     def status_class_filter(status):
         return "status-" + (status or "").lower().replace(" ", "-")
+
 
 
 # ------------------------------------------------------------ shared logic
@@ -196,8 +176,8 @@ def back(default_endpoint):
 
 
 def register_routes(app):
-    @app.route("/")
-    def home():
+    @app.route("/", endpoint="root_home")
+    def root_home():
         # Redirect logged-in users to their dashboard, otherwise to login
         if session.get("user_id"):
             return redirect(url_for("dashboard"))
@@ -206,7 +186,7 @@ def register_routes(app):
     @app.errorhandler(404)
     def page_not_found(error):
         # url_for("home") now resolves safely to "/"
-        return render_template("404.html", home_url=url_for("home")), 404
+        return render_template("404.html", home_url=url_for("root_home")), 404
 
     # ============================================================ ADMIN
     @app.route("/dashboard")
@@ -331,14 +311,14 @@ def register_routes(app):
     def call_next():
         ok, msg = call_next_patient()
         flash(msg, "success" if ok else "error")
-        return back("home")
+        return back("root_home")
 
     @app.route("/queue/<int:visit_id>/call", methods=["POST"])
     @login_required("admin", "doctor")
     def call_patient(visit_id):
         ok, msg = call_specific_patient(visit_id)
         flash(msg, "success" if ok else "error")
-        return back("home")
+        return back("root_home")
 
     @app.route("/queue/<int:visit_id>/done", methods=["POST"])
     @login_required("admin")
@@ -718,7 +698,27 @@ def register_routes(app):
     @app.errorhandler(404)
     def not_found(_e):
         flash("Page not found.", "error")
-        return redirect(url_for("home"))
+        return redirect(url_for("root_home"))
+
+def create_app(db_path=None, reset=False, upload_folder=None):
+    if db_path:
+        db.set_db_path(db_path)
+    if reset or not os.path.exists(db.DB_PATH):
+        db.init_db(with_seed=True)
+
+    app = Flask(__name__)
+    app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    app.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024          # uploads: 3 MB request limit
+    app.config["UPLOAD_FOLDER"] = upload_folder or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                               "uploads", "avatars")
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    load_queue_from_db()
+    register_template_helpers(app)
+    register_auth_routes(app)
+    register_routes(app)
+    return app
+
+app = create_app()
 
 
 if __name__ == "__main__":
